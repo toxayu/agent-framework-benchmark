@@ -42,3 +42,65 @@
   - reasoning token 照輸出計費；temperature=0 仍有非確定性（訂單順序、reasoning 有無）
 - 明天第一件事：Module 04 Session Managers（用同一個 `session_id` 關掉重開 `chat.py`），先預測「工具執行到一半當掉，session manager 能恢復嗎？」
 - 實際花費時間：閱讀 __ / 實作 __ / 整理 __
+
+## Day 1 續（2026-12-03）
+
+- 今日目標：完成 Day 1 剩餘部分（Workshop 04、07、流程圖、Q2），並進入 Day 1 下午親手寫 hook 與 steering
+- 完成項目：
+  - Module 04 Session Managers：預測 Restored 4、實際 4（user → assistant 工具呼叫 → user 工具結果 → assistant 回覆）；重開後記得客戶身分。`SnapshotSessionManager` 預設 `save_latest_on="invocation"`，整輪結束才存檔
+  - Module 07 Evals（改寫成 `eval_demo.py` 走 OpenRouter）：
+    - Output：weak 0.50 vs good 1.00；weak agent 誠實說「沒有工具」而非亂猜；三題 0.5 都是「語氣好但沒解決問題」
+    - Trajectory：naive 0.67 vs steered 1.00；naive 只錯退款那題；steered 的 ORD-5521 退款違反 30 天政策卻拿滿分
+  - Agent Loop 流程圖（見下）
+  - 驗收 Q1、Q2、Q3 通過
+  - Day 1 下午實作（程式在 Workshop 資料夾 `samples/02-hooks/`）：
+    - `approval_hook.py`：`BeforeToolCallEvent` 上的人工核准 hook，超過 $100 用 `input()` 問 y/n；核准、拒絕都驗證過，拒絕時模型未重試、未洩漏門檻
+    - `approval_steering.py`：同一條規則的 `SteeringHandler` 版本，超過門檻回傳 `Guide`，模型改為告知客戶需專人審核
+- 未完成與原因：無（Day 1 驗收標準皆達成）
+- 預期 vs 實際（最意外的一件事）：
+  - Trajectory evaluator 給一筆違反政策的退款滿分：檢查順序不等於檢查業務正確性
+  - 平均分數會稀釋最危險的失敗（naive 0.67 看起來還好，但錯的是唯一動到錢的那題）
+- 今天學到最重要的概念：（請自己寫）
+- 卡關與解法：
+  - 新終端機要重新 `source .venv/bin/activate` 並 `export OPENROUTER_API_KEY`；`get_model()` 用 `os.environ[...]`，沒設定就立刻報錯
+  - Module 07 只有 notebook 且預設 Bedrock：改寫成腳本，`OutputEvaluator` / `TrajectoryEvaluator` 傳入 `model=get_model()`
+- 觀察筆記（benchmark 用）：
+  - Session persistence 只負責記得對話，不保證不重複寫入；工具執行中當機時該輪不會存檔，重試可能重複退款 → 工具層必須有 idempotency（Q8，Day 5 深入）
+  - 主要指標用 pass/fail（Task Success Rate），不用平均分數；部分分數會讓「沒解決問題」看起來太樂觀
+  - 三種評估各抓不同的錯：Output（回覆品質）、Trajectory（工具順序）、最終狀態（Mock DB 該不該有這筆退款）
+  - 評審模型與受評 agent 同一個模型會有共同盲點；正式 benchmark 用不同模型當評審，或盡量用確定性檢查
+  - 同一套評估換模型會抓到不同問題（強模型較少亂掰）
+  - fail-open vs fail-closed：`amount` 缺少時預設 0 會被放行（fail-open）；`float(None)` 會讓 hook 丟例外、整輪當掉（安全但粗暴）。Day 3 在工具層用 Pydantic 驗證參數，缺少時回傳明確錯誤
+  - 拒絕訊息要寫清楚：發生什麼、接下來做什麼、不要重試、不要洩漏內部規則
+  - Hook vs Steering：hook 修改 event（`cancel_tool`），可接人工決策；steering 回傳 `Proceed` / `Guide`，讓模型自我修正；`LLMSteeringHandler` 有非確定性
+  - Q3：必須保證的規則寫在工具層（三套框架共用、不怕忘了註冊 hook）；hook／steering 是提早攔截的額外防線；prompt 只是引導
+  - 寫 handler 時要加 log，否則無法從輸出證明工具被擋下
+- 明天第一件事：Day 2，課程 `13-evals`（clone Building with Strands 課程），寫評估設計文件
+- 實際花費時間：閱讀 __ / 實作 __ / 整理 __
+
+### Agent Loop 流程圖
+
+```
+User
+ │
+ ▼
+┌──────────── 一次 agent 呼叫（invocation）────────────┐
+│                                                      │
+│  LLM ──► ToneGuardrailHandler（steer_after_model）   │
+│   │                                                  │
+│   ├─ 回傳文字、沒有工具呼叫 ──► 迴圈結束 ───────────┼──► Response
+│   │                                                  │
+│   └─ 要求呼叫工具                                    │
+│        │                                             │
+│        ▼                                             │
+│      RateLimiterHook（BeforeToolCallEvent）          │
+│      RefundWorkflowHandler（steer_before_tool）      │
+│        │  被擋 → 理由當成工具結果回給 LLM            │
+│        ▼                                             │
+│      Tool 執行 ──► Tool Result ──► 回到 LLM          │
+│                                                      │
+└──────────────────────────────────────────────────────┘
+ │
+ ▼
+SnapshotSessionManager 存檔（整輪結束後）
+```
