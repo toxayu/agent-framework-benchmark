@@ -30,7 +30,7 @@
 - 預期 vs 實際（最意外的一件事）：
   - Module 02 預測模型會說「整個請求無法完成」，實際是回覆部分結果
   - Module 03 模型因為不知道日期而違反 30 天政策；只看 Mock DB 最終狀態時，這個案例「沒有退款」看起來反而正確
-- 今天學到最重要的概念：（請自己寫）
+- 今天學到最重要的概念：必須保證的規則要寫在工具層，hook 和 prompt 只是額外防線。
 - 卡關與解法：
   - Bedrock → OpenRouter：Strands `OpenAIModel` 的 `client_args` 指定 `base_url` 與 `api_key`（從環境變數讀）
   - `reasoningContent is not supported...` 警告：Chat Completions 格式無法回傳上一輪思考內容，Strands 會丟掉並計數；不影響執行，需在報告實驗設計中註明
@@ -41,7 +41,7 @@
   - `ToneGuardrailHandler` 每次模型回覆後都多一次 LLM 呼叫，成本約翻倍
   - reasoning token 照輸出計費；temperature=0 仍有非確定性（訂單順序、reasoning 有無）
 - 明天第一件事：Module 04 Session Managers（用同一個 `session_id` 關掉重開 `chat.py`），先預測「工具執行到一半當掉，session manager 能恢復嗎？」
-- 實際花費時間：閱讀 __ / 實作 __ / 整理 __
+- 實際花費時間：共約 2 小時（14:50–16:55，依對話時間推估）
 
 ## Day 1 續（2026-12-03）
 
@@ -60,7 +60,7 @@
 - 預期 vs 實際（最意外的一件事）：
   - Trajectory evaluator 給一筆違反政策的退款滿分：檢查順序不等於檢查業務正確性
   - 平均分數會稀釋最危險的失敗（naive 0.67 看起來還好，但錯的是唯一動到錢的那題）
-- 今天學到最重要的概念：（請自己寫）
+- 今天學到最重要的概念：Trajectory 檢查流程很重要。（補充：只看 trajectory 不夠，steered agent 違反 30 天政策的退款也拿了滿分，要搭配最終狀態檢查。）
 - 卡關與解法：
   - 新終端機要重新 `source .venv/bin/activate` 並 `export OPENROUTER_API_KEY`；`get_model()` 用 `os.environ[...]`，沒設定就立刻報錯
   - Module 07 只有 notebook 且預設 Bedrock：改寫成腳本，`OutputEvaluator` / `TrajectoryEvaluator` 傳入 `model=get_model()`
@@ -76,7 +76,7 @@
   - Q3：必須保證的規則寫在工具層（三套框架共用、不怕忘了註冊 hook）；hook／steering 是提早攔截的額外防線；prompt 只是引導
   - 寫 handler 時要加 log，否則無法從輸出證明工具被擋下
 - 明天第一件事：Day 2，課程 `13-evals`（clone Building with Strands 課程），寫評估設計文件
-- 實際花費時間：閱讀 __ / 實作 __ / 整理 __
+- 實際花費時間：共約 1 小時 15 分（16:40–17:55）
 
 ### Agent Loop 流程圖
 
