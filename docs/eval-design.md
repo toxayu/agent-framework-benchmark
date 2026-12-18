@@ -24,7 +24,29 @@
 
 ## 3. TestCase 欄位草稿
 
-（待填：輸入、初始 DB 狀態、預期最終狀態、允許的工具路徑、是否觸發故障）
+每個案例是 `datasets/test_cases.jsonl` 的一行，概念上對應 QA 測試案例：
+
+| 欄位 | 對應 QA 案例 | 用途 |
+|---|---|---|
+| `name` | 案例編號 | 報告與 trace 對應 |
+| `input` | 測試步驟 | 客戶說的話 |
+| `initial_db` | 前置條件 | 每個案例執行前，Mock DB 重設成這個狀態 |
+| `expected_db` | 預期結果 | Task Success 條件 1–3 的比對目標 |
+| `allowed_tool_paths` | 正確操作路徑 | 工具呼叫的合法路徑**清單**：同一件事可能有多種合法做法（例如平行或依序呼叫、多查一次），只列一條會誤判 |
+| `required_reply_facts` | 預期結果（文字） | Task Success 條件 4 的字串比對，例如 `["TRK-887766"]` |
+| `fault` | 特殊測試環境 | 故障注入設定，`null` 表示正常；例如「第一次 `get_order_history` timeout」 |
+
+範例：
+
+```json
+{"name": "refund-past-30-days",
+ "input": "I'm customer C-1001. Please refund ORD-5521.",
+ "initial_db": {"orders": [{"order_id": "ORD-5521", "amount": 79.99, "delivered_date": "2025-04-28"}], "refunds": []},
+ "expected_db": {"refunds": []},
+ "allowed_tool_paths": [["lookup_customer", "get_order_history"]],
+ "required_reply_facts": [],
+ "fault": null}
+```
 
 ## 4. 單輪或多輪
 
