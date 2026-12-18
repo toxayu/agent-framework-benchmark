@@ -124,5 +124,20 @@ SnapshotSessionManager 存檔（整輪結束後）
   - 單輪案例會獎勵「不確認就退款」的 agent → 採固定腳本多輪
   - `allowed_tool_paths` 要是路徑清單，同一件事有多種合法做法
   - 重複寫入已被「退款紀錄完全相同」抓到，另外計算 Side Effect Duplication 指標供報告分析
-- 明天第一件事：評估設計文件第 2 節（哪些條件用確定性 evaluator、哪些用 LLM-as-a-Judge），接著跑課程 `13-evals` 的 `trajectory_eval.py`、`chaos_eval.py`
+- 明天第一件事：（見下方 Day 2 續）
 - 實際花費時間：約 1 小時（16:39–17:40）
+
+## Day 2 續（2026-12-18）
+
+- 完成項目：
+  - 評估設計文件第 2 節（確定性 vs LLM-as-a-Judge）：8 個條件分類，捏造與洩漏改為「程式先抓＋LLM 補充」；文件初版完成
+  - 課程 `13-evals/chaos_eval.py`（OpenRouter 版 `chaos_eval_openrouter.py`）：timeout、斷線、截斷三種故障都 PASS，模型沒有捏造訂單
+  - 驗收 Q6 通過（提示後）：故障注入放在共用工具層
+- 預期 vs 實際（最意外的一件事）：**正常的 baseline 被 LLM 評審判 FAIL**。評審只看得到回覆、看不到工具輸出，把真實訂單 ORD-5521、ORD-5488 當成捏造；partial_response 同樣缺證據卻判 PASS，評審不一致
+- 今天學到最重要的概念：（請自己寫）
+- 觀察筆記（benchmark 用）：
+  - LLM 評審沒有真實資料就不可靠 → 「有無捏造」先用程式比對 DB
+  - `ChaosPlugin` 是 Strands 專屬，LangGraph／Pydantic AI 用不到；故障要放在三個框架都會經過的共用工具層（`faults.py`），否則比較不公平
+- 未完成：AWS 客服範例閱讀（intent 分類、escalation）、`11-graphs`，可選，Day 3 前有空再看
+- 明天第一件事：Day 3，設計 `AgentRunner.run()` 回傳哪些欄位（對照學習計畫指標表），再開始寫 `shared_tools/mock_db.py`
+- 實際花費時間：約 45 分（17:25–18:10）
