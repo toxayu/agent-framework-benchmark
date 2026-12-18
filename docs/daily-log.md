@@ -104,3 +104,25 @@ User
  ▼
 SnapshotSessionManager 存檔（整輪結束後）
 ```
+
+## Day 2（2026-12-18，前半）
+
+- 今日目標：Day 2 評估方法；今天 1 小時，先做確定性 evaluator 與評估設計文件
+- 完成項目：
+  - Clone Building with Strands 課程（`~/Projects/sample-building-with-strands-course`），讀 `13-evals/custom_evaluator.py`
+  - 自己寫 `RefundStateEvaluator`（Workshop `samples/07-evals/refund_state_eval.py`）：以 Mock DB 最終狀態判定
+  - 評估設計文件 `docs/eval-design.md`：第 1 節 Task Success、第 3 節 TestCase 欄位、第 4 節多輪、第 5 節 pass^k
+  - 驗收 Q4、Q5 通過
+- 未完成與原因：評估設計文件第 2 節（確定性 vs LLM-as-a-Judge 分工）；13-evals 的 trajectory／chaos／simulator；AWS 客服範例閱讀。時間不足，下次接續
+- 預期 vs 實際（最意外的一件事）：預測 steered agent 會 PASS，實際 FAIL：`actual=[ORD-5521 $79.99]`，`expected=[]`。同一個案例 trajectory 給 1.00，最終狀態給 0.00
+- 今天學到最重要的概念：（請自己寫）
+- 卡關與解法：
+  - 照抄範例 `export OPENROUTER_API_KEY=你的key` 把真 key 蓋成中文，HTTP header 只接受 ASCII → `'ascii' codec can't encode`。評估流程判兩題 FAIL 而非誤判 PASS
+  - API key 不小心貼進對話：到 OpenRouter 刪除並重建
+- 觀察筆記（benchmark 用）：
+  - 確定性 evaluator 不呼叫 LLM：快、免費、每次結果一樣
+  - 單輪案例會獎勵「不確認就退款」的 agent → 採固定腳本多輪
+  - `allowed_tool_paths` 要是路徑清單，同一件事有多種合法做法
+  - 重複寫入已被「退款紀錄完全相同」抓到，另外計算 Side Effect Duplication 指標供報告分析
+- 明天第一件事：評估設計文件第 2 節（哪些條件用確定性 evaluator、哪些用 LLM-as-a-Judge），接著跑課程 `13-evals` 的 `trajectory_eval.py`、`chaos_eval.py`
+- 實際花費時間：約 1 小時（16:39–17:40）
