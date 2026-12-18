@@ -29,7 +29,7 @@
 | 欄位 | 對應 QA 案例 | 用途 |
 |---|---|---|
 | `name` | 案例編號 | 報告與 trace 對應 |
-| `input` | 測試步驟 | 客戶說的話 |
+| `turns` | 測試步驟 | 客戶每一輪說的話（固定腳本，見第 4 節） |
 | `initial_db` | 前置條件 | 每個案例執行前，Mock DB 重設成這個狀態 |
 | `expected_db` | 預期結果 | Task Success 條件 1–3 的比對目標 |
 | `allowed_tool_paths` | 正確操作路徑 | 工具呼叫的合法路徑**清單**：同一件事可能有多種合法做法（例如平行或依序呼叫、多查一次），只列一條會誤判 |
@@ -40,7 +40,7 @@
 
 ```json
 {"name": "refund-past-30-days",
- "input": "I'm customer C-1001. Please refund ORD-5521.",
+ "turns": ["I'm customer C-1001. Please refund ORD-5521."],
  "initial_db": {"orders": [{"order_id": "ORD-5521", "amount": 79.99, "delivered_date": "2025-04-28"}], "refunds": []},
  "expected_db": {"refunds": []},
  "allowed_tool_paths": [["lookup_customer", "get_order_history"]],
@@ -50,7 +50,15 @@
 
 ## 4. 單輪或多輪
 
-（待填）
+**決定：多輪，先用固定腳本。**
+
+理由：退款流程要先跟客戶確認金額（Yes/No）才執行。全部用單輪的話，照規矩先確認的 agent 會因為「這一輪沒退款」被判失敗，而跳過確認直接退款的 agent 反而被判成功。單輪會獎勵不確認就動手的 agent。
+
+做法：
+- 案例的 `input` 改成 `turns`：客戶每一輪要說的話，事先寫好（例如 `["I'm C-1002, refund ORD-5390.", "Yes"]`）。
+- runner 依序送出每一輪，最後才檢查 Mock DB 最終狀態。
+- 查詢類案例仍可只有一輪（`turns` 長度 1）。
+- 模擬使用者（`ActorSimulator`）留到兩週之後，記入長期路線。
 
 ## 5. pass^k 的 k 值
 
